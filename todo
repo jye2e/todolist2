@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>Todo</title>
+</head>
+<body>
+
+<input id="todo-input" />
+<button id="add-btn">추가</button>
+
+<div id="filters">
+  <button data-filter="all">전체</button>
+  <button data-filter="completed">완료</button>
+  <button data-filter="active">미완료</button>
+</div>
+
+<ul id="todo-list"></ul>
+
+<script>
+let todos = [];
+let currentFilter = 'all';
+
+function getInputValue() {
+  return document.querySelector('#todo-input').value.trim();
+}
+
+function addItem(text) {
+  if (!text) return;
+
+  const newTodo = {
+    id: Date.now(),
+    text: text,
+    completed: false
+  };
+
+  todos.push(newTodo);
+}
+
+function delayRender() {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve();
+    }, 500);
+  });
+}
+
+function renderList() {
+  const list = document.querySelector('#todo-list');
+  list.innerHTML = '';
+
+  const filtered = filterItems();
+
+  filtered.forEach(todo => {
+    const li = document.createElement('li');
+    li.textContent = todo.text;
+    li.dataset.id = todo.id;
+
+    if (todo.completed) {
+      li.style.textDecoration = 'line-through';
+    }
+
+    const btn = document.createElement('button');
+    btn.textContent = '삭제';
+    btn.classList.add('delete-btn');
+
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
+}
+
+function filterItems() {
+  if (currentFilter === 'completed') {
+    return todos.filter(todo => todo.completed);
+  }
+  if (currentFilter === 'active') {
+    return todos.filter(todo => !todo.completed);
+  }
+  return todos;
+}
+
+async function handleAdd() {
+  const input = document.querySelector('#todo-input');
+  const value = getInputValue();
+
+  if (!value) return;
+
+  addItem(value);
+  input.value = '';
+
+  await delayRender();
+
+  renderList();
+}
+
+function handleListClick(e) {
+  const li = e.target.closest('li');
+  if (!li) return;
+
+  const id = Number(li.dataset.id);
+
+  if (e.target.classList.contains('delete-btn')) {
+    todos = todos.filter(todo => todo.id !== id);
+  } else {
+    todos = todos.map(todo =>
+      todo.id === id
+        ? { ...todo, completed: !todo.completed }
+        : todo
+    );
+  }
+
+  renderList();
+}
+
+function handleFilterClick(e) {
+  const filter = e.target.dataset.filter;
+  if (!filter) return;
+
+  currentFilter = filter;
+  renderList();
+}
+
+document.querySelector('#add-btn').addEventListener('click', handleAdd);
+document.querySelector('#todo-list').addEventListener('click', handleListClick);
+document.querySelector('#filters').addEventListener('click', handleFilterClick);
+
+</script>
+
+</body>
+</html>
